@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// TeamAI 资产客户端服务（零依赖，Node >= 20）。
+// TeamAI 资产客户端内部服务，由 Electron 主进程托管，不提供独立网页入口。
 // 仅绑定 127.0.0.1 环回地址；写操作需 x-teamai-csrf 令牌；错误响应统一
 // { code, message, requestId }（见 assets-client/error-codes.md）。
 import http from 'node:http';
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApi } from './api.mjs';
-import { writeStderr, writeStdout } from './stdio.mjs';
+import { writeStderr } from './stdio.mjs';
 import {
   newRequestId, newCsrfToken, ClientError,
   assertLoopbackHost, assertLoopbackOrigin, assertWriteToken,
@@ -27,24 +27,6 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
 };
-
-function parseArgs(argv) {
-  const args = { workspace: process.cwd(), port: 48270, cli: null, syncTimeoutMs: 120_000, help: false, version: false };
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i];
-    if (a === '--help' || a === '-h') args.help = true;
-    else if (a === '--version' || a === '-V') args.version = true;
-    else if (a === '--workspace') args.workspace = argv[++i];
-    else if (a === '--port') args.port = Number(argv[++i]);
-    else if (a === '--cli') args.cli = argv[++i];
-    else if (a === '--sync-timeout-ms') args.syncTimeoutMs = Number(argv[++i]);
-    else {
-      writeStderr(`[assets-client] 未知参数：${a}（见 --help）\n`);
-      process.exitCode = 2;
-    }
-  }
-  return args;
-}
 
 function sendJson(res, status, body) {
   const text = JSON.stringify(body);
@@ -206,35 +188,8 @@ export function startServer({ workspace, port: requestedPort, cli, syncTimeoutMs
       const url = `http://127.0.0.1:${actualPort}`;
       writeStderr(`[assets-client] 工作区：${workspace}\n`);
       writeStderr(`[assets-client] 仅监听环回地址 127.0.0.1:${actualPort}\n`);
-      writeStdout(`TEAMAI_CLIENT_READY ${url}\n`);
       resolve({ url, port: actualPort, server, csrfToken });
     });
     server.on('error', reject);
-  });
-}
-
-// 直接运行时：解析参数并启动
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const args = parseArgs(process.argv.slice(2));
-  if (args.help) {
-    writeStdout(`TeamAI 资产客户端 v${VERSION}
-用法：node server.mjs [选项]
-选项：
-  --workspace <路径>  目标工作区（默认当前目录；CLI 命令在此目录以其实作用域运行）
-  --port <端口>       监听端口（默认 48270；0 表示随机端口）
-  --cli <路径>        指定 teamai CLI（默认使用本克隆 dist/index.js，找不到再找全局 teamai）
-  --sync-timeout-ms <毫秒>  同步（pull）超时（默认 120000）
-  --help / --version  帮助 / 版本
-服务仅绑定 127.0.0.1，写操作需要页面下发的 x-teamai-csrf 令牌。\n`);
-    process.exit(0);
-  }
-  if (args.version) {
-    writeStdout(`${VERSION}\n`);
-    process.exit(0);
-  }
-  const resolvedWorkspace = path.resolve(args.workspace);
-  startServer({ workspace: resolvedWorkspace, port: args.port, cli: args.cli, syncTimeoutMs: args.syncTimeoutMs }).catch((err) => {
-    writeStderr(`[assets-client] 启动失败：${err.message}\n`);
-    process.exit(1);
   });
 }

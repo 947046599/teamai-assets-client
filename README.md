@@ -2,7 +2,7 @@
 
 本仓库交付一个基于 TeamAI CLI 的资产可视化 Windows 桌面客户端：团队成员可以在独立应用窗口中查看技能、Hooks、MCP、团队状态与评分评测，并执行真实的订阅、取消订阅、排除和同步。所有团队数据都通过官方 `teamai` 命令读取或写入，不修改 TeamAI CLI 源码。
 
-桌面壳使用 Electron；现有环回 HTTP 服务与前端界面保持不变，作为桌面进程内部后端运行。开发与打包需要 Node.js ≥ 22.12；打包后的 `.exe` 不要求用户另装 Node.js 或手动打开浏览器。
+桌面壳使用 Electron；环回 HTTP 服务与前端界面仅作为桌面进程内部后端运行，不提供独立网页启动入口。开发与打包需要 Node.js ≥ 22.12；打包后的 `.exe` 不要求用户另装 Node.js 或手动打开浏览器。
 
 ## 快速开始（Windows 桌面客户端）
 
@@ -35,15 +35,7 @@ npm run package
 
 产物位于 `dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe`。仓库根目录的 `start.cmd` 会优先启动已打包应用，未打包时回退到本地 Electron 开发运行时。
 
-### 网页兼容模式
-
-原环回 Web 模式继续保留，便于调试 HTTP API 或临时使用浏览器：
-
-```bat
-start-web.cmd D:\my-project 48270
-```
-
-服务仍**只绑定 127.0.0.1**。目标工作区是 CLI 命令执行的真实目录：作用域（项目/用户）、角色、项目、命名空间全部按该目录的实际安装解析，与在命令行运行 `teamai` 完全一致。
+内部服务仍**只绑定 127.0.0.1** 并默认使用随机端口，仅由 Electron 主进程启动和关闭。目标工作区是 CLI 命令执行的真实目录：作用域（项目/用户）、角色、项目、命名空间全部按该目录的实际安装解析，与命令行运行 `teamai` 完全一致。
 
 顶栏提供**工作区下拉框**：服务端按官方 dashboard 的规则发现本机工作区——扫描
 `~/.teamai/projects/*/anchor` 分区，并结合会话事件里的项目锚点与 cwd（经 git 解析到仓库主检出），
@@ -149,7 +141,6 @@ teamai-assets-client/
 ├─ security.mjs     环回/Host/Origin/CSRF/请求体限制/脱敏/安全日志
 ├─ stdio.mjs        桌面无控制台环境下的安全 stdout/stderr 写入
 ├─ start.cmd        桌面客户端启动入口
-├─ start-web.cmd    网页兼容模式入口
 ├─ package.json     Electron 开发与打包脚本
 └─ package-lock.json
 ```
