@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>TeamAI 资产客户端</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.9 8.5 12 12.7 5.1 8.5 12 4.3ZM5 9.8l6 3.4v6.4l-6-3.4V9.8Zm8 9.8v-6.4l6-3.4v6.4l-6 3.4Z"/></svg>
+      <div class="brand-text">
+        <strong>TeamAI</strong>
+        <span>资产客户端</span>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <select id="ws-select" class="ws-select" title="切换本机工作区" aria-label="切换工作区"></select>
+      <span id="scope-chip" class="chip" title="安装作用域">…</span>
+      <span id="cli-chip" class="chip chip-warn" title="CLI 状态">CLI 检查中…</span>
+      <button id="btn-refresh" class="btn btn-ghost" data-action="refresh" title="重新读取真实 CLI 数据">刷新</button>
+      <button id="btn-sync" class="btn btn-primary" data-action="sync" title="teamai pull">同步</button>
+    </div>
+  </header>
+
+  <div id="writebar" class="writebar hidden" role="status" aria-live="polite">
+    <span class="wb-spinner" aria-hidden="true"></span>
+    <span class="wb-text" id="wb-text">正在同步…</span>
+    <span class="wb-elapsed" id="wb-elapsed"></span>
+    <span class="wb-stage" id="wb-stage"></span>
+    <span class="wb-note" id="wb-note">后台运行中，可继续操作</span>
+    <span class="wb-actions" id="wb-actions"></span>
+    <button class="btn btn-sm" data-action="wb-close" title="隐藏状态条">隐藏</button>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <nav id="nav" aria-label="主导航">
+        <div class="nav-group">工作台</div>
+        <a href="#/overview" data-route="overview"><span class="nav-ico">◧</span>资产总览</a>
+        <a href="#/owned" data-route="owned"><span class="nav-ico">▤</span>我的资产</a>
+
+        <div class="nav-group">发现</div>
+        <a href="#/discover" data-route="discover"><span class="nav-ico">⌕</span>技能发现</a>
+        <a href="#/tags" data-route="tags"><span class="nav-ico">#</span>标签订阅</a>
+
+        <div class="nav-group">团队</div>
+        <a href="#/team" data-route="team"><span class="nav-ico">⬡</span>团队状态</a>
+        <a href="#/doctor" data-route="doctor"><span class="nav-ico">✚</span>团队诊断</a>
+
+        <div class="nav-group">评分与评测</div>
+        <a href="#/scorers" data-route="scorers"><span class="nav-ico">◉</span>评分器</a>
+        <a href="#/benchmarks" data-route="benchmarks"><span class="nav-ico">⚖</span>评测</a>
+
+        <div class="nav-group">其他资产</div>
+        <a href="#/more" data-route="more"><span class="nav-ico">▦</span>规则 / 文档 / Agent / 工作流</a>
+        <a href="#/models" data-route="models"><span class="nav-ico">◈</span>模型</a>
+      </nav>
+      <footer class="sidebar-foot" id="sidebar-foot">
+        <div class="foot-ws" id="foot-ws" title="目标工作区">…</div>
+        <div class="foot-scope" id="foot-scope">…</div>
+      </footer>
+    </aside>
+
+    <main class="content" id="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<div id="overlay" class="overlay hidden" aria-hidden="true">
+  <aside class="detail-panel" role="dialog" aria-label="资产详情">
+    <header class="detail-head">
+      <div class="detail-title" id="detail-title">详情</div>
+      <button class="btn btn-ghost" data-action="close-detail" title="关闭">✕</button>
+    </header>
+    <div class="detail-body" id="detail-body"></div>
+  </aside>
+</div>
+
+<div id="modal" class="modal hidden" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <header class="modal-head">
+      <h2 id="modal-title">操作</h2>
+      <button class="btn btn-ghost" data-action="close-modal" title="关闭">✕</button>
+    </header>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast-wrap" aria-live="polite"></div>
+<div id="busy" class="busy hidden" aria-hidden="true"><div class="busy-inner"><span class="spinner"></span><span id="busy-text">处理中…</span></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
