@@ -1,35 +1,49 @@
 # TeamAI 资产客户端
 
-本目录交付一个**零依赖**的 TeamAI 中文资产工作台客户端：团队成员可视化查看自己拥有的
-技能 / Hooks / MCP，发现、搜索、筛选可订阅技能，并执行**真实的订阅 / 取消订阅 / 排除 /
-同步**。所有数据都来自本克隆仓库构建的官方 teamai CLI（`dist/index.js`），不改写任何
-上游代码，不新增 npm 依赖。
+本仓库交付一个基于 TeamAI CLI 的资产可视化 Windows 桌面客户端：团队成员可以在独立应用窗口中查看技能、Hooks、MCP、团队状态与评分评测，并执行真实的订阅、取消订阅、排除和同步。所有团队数据都通过官方 `teamai` 命令读取或写入，不修改 TeamAI CLI 源码。
 
-## 快速开始（Windows）
+桌面壳使用 Electron；现有环回 HTTP 服务与前端界面保持不变，作为桌面进程内部后端运行。开发与打包需要 Node.js ≥ 22.12；打包后的 `.exe` 不要求用户另装 Node.js 或手动打开浏览器。
 
-前置：Node.js ≥ 20、Git。
+## 快速开始（Windows 桌面客户端）
 
-```bat
-cd D:\WorkSpace\Teamaicli-work
-npm ci            （首次；若公司网络受限可加 --ignore-scripts）
-npm run build     （生成 dist/index.js，即本客户端的 CLI 后端）
-assets-client\start.cmd
+前置：Node.js ≥ 22.12、Git、本机已安装并在 PATH 中可用的 `teamai.exe`。
+
+```powershell
+npm ci
+npm start
 ```
 
-浏览器自动打开 `http://127.0.0.1:48270`。也可手动指定端口与目标工作区：
+`npm start` 会启动独立桌面窗口和随机端口的本机回环服务。首次安装 Electron 运行时时需要下载对应平台的二进制；网络较慢时可设置：
 
-```bat
-assets-client\start.cmd 48271 D:\my-project
+```powershell
+$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
+$env:ELECTRON_GET_NO_PROGRESS = "1"
+node node_modules\electron\install.js
 ```
 
-或用 Node 直接启动：
+桌面端默认工作区为用户主目录，也支持覆盖：
 
-```bat
-node assets-client\server.mjs --workspace D:\my-project --port 48270
+```powershell
+npm start -- --workspace D:\my-team-project --cli D:\tools\teamai.exe --port 48270
 ```
 
-服务**只绑定 127.0.0.1**。目标工作区是 CLI 命令执行的真实目录：作用域（项目/用户）、
-角色、项目、命名空间全部按该目录的实际安装解析，与在命令行运行 `teamai` 完全一致。
+生成可独立运行的 Windows 应用：
+
+```powershell
+npm run package
+```
+
+产物位于 `dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe`。仓库根目录的 `start.cmd` 会优先启动已打包应用，未打包时回退到本地 Electron 开发运行时。
+
+### 网页兼容模式
+
+原环回 Web 模式继续保留，便于调试 HTTP API 或临时使用浏览器：
+
+```bat
+start-web.cmd D:\my-project 48270
+```
+
+服务仍**只绑定 127.0.0.1**。目标工作区是 CLI 命令执行的真实目录：作用域（项目/用户）、角色、项目、命名空间全部按该目录的实际安装解析，与在命令行运行 `teamai` 完全一致。
 
 顶栏提供**工作区下拉框**：服务端按官方 dashboard 的规则发现本机工作区——扫描
 `~/.teamai/projects/*/anchor` 分区，并结合会话事件里的项目锚点与 cwd（经 git 解析到仓库主检出），
@@ -105,68 +119,38 @@ node assets-client\server.mjs --workspace D:\my-project --port 48270
 - 结构化日志只含 `requestId` 与错误码，不记录请求体、请求头、路径或 CLI 输出。
 - 本客户端不修改 DSH 认证、NVM 信任配置或任何生产配置。
 
-## 测试与隔离验证
+## 测试与桌面验证
 
-```bat
-npm run build
-node --test assets-client/test/
+```powershell
+npm test
+npm run package
 ```
 
-测试（`assets-client/test/client.test.mjs`，node:test 零依赖）在**完全隔离的 fixture 世界**
-（临时 HOME + seed 团队仓库 + bare remote + 工作区，绝不触碰真实 `~/.teamai` 或生产配置）里
-跑**真实 CLI** 验证：
-
-- 订阅 / 取消订阅写入隔离配置并反映到 `tags list`；
-- 同步按订阅实际下发（角色命名空间生效、标签命中下发、未订阅过滤）与取消后移除；
-- 单技能排除 / 恢复（`skill exclude add/remove`）与同步联动，且**不改变标签订阅**；
-- 错误格式（`INVALID_ARGUMENT` / `WRITE_TOKEN_REQUIRED` / `FORBIDDEN_HOST` /
-  `FORBIDDEN_ORIGIN` / `CLI_NOT_FOUND` / `CLI_COMMAND_FAILED` 等），均含大写 code、
-  中文 message 与 requestId；
-- 写响应与错误详情**不含**原始 CLI 输出或内部路径；MCP 响应不含 env/header 值；
-- CLI 缺失 / 启动失败的可上报错误。
-- 写状态可见性、并发写拒绝、超时与进程树清理、NVM 拦截、交互提示（含“提示后持续等待”
-  的假 CLI：应尽快结束而非等满超时）、`.cmd` 垫片快速明确失败。
-
-浏览器冒烟（可选，需要本机 Edge/Chrome）：
-
-```bat
-node assets-client/test/ui-smoke.mjs http://127.0.0.1:48270/#/overview
-```
-
-通过 CDP 断言：数据渲染完成、`#busy` 忙碌遮罩在加载后计算样式为 `display:none`
-（不遮挡鼠标）、视口中心 hit-test 命中内容卡片而非遮罩。截图示例见
-[`assets-client/screenshots/`](./screenshots/)（overview / discover / owned / tags，
-由同一冒烟脚本生成）。
-
-真实浏览器逐项验收（可选，需要本机 Edge/Chrome；`--only` 可只跑名称包含指定子串的用例，
-逗号分隔多个）：
-
-```bat
-node assets-client/test/ui-e2e.mjs
-node assets-client/test/ui-e2e.mjs --only 单技能排除,慢速同步,无团队
-```
-
-在隔离团队上用**真实鼠标**逐项操作并断言：总览/团队/作用域、发现搜索/筛选/详情、
-标签订阅/取消、单技能排除/恢复（含同名 MCP 状态联动）、真实同步与状态变化、
-我的资产（技能/Hooks/MCP）、顶部刷新、团队状态与诊断、其他资产与模型、无团队空态，
-以及**慢速同步中真实鼠标切页**（页面不被遮罩锁死，结束后可继续操作）。
+`npm test` 使用 `node:test` 验证桌面参数解析、随机回环端口托管、窗口隔离配置、导航来源限制，以及 Windows PATH 下优先解析 `teamai.exe` 的回归场景。打包后启动 `dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe --port 51385`，确认桌面窗口出现，并访问 `http://127.0.0.1:51385/api/health` 检查工作区与 CLI 状态。
 
 ## 目录结构
 
 ```
-assets-client/
+teamai-assets-client/
+├─ desktop/
+│  ├─ main.mjs      Electron 主进程：单实例窗口、安全导航、生命周期
+│  ├─ config.mjs    桌面参数与窗口配置
+│  ├─ runtime.mjs   桌面后端托管与 URL 安全判断
+│  ├─ package.mjs   Windows 打包脚本
+│  ├─ assets/       应用 SVG / PNG / ICO 图标
+│  └─ *.test.mjs    node:test 桌面回归测试
+├─ ui/              深色资产工作台（index.html / styles.css / app.js）
 ├─ server.mjs       环回 HTTP 服务 + 路由（静态 UI + /api/*）
 ├─ api.mjs          API 处理器：调用真实 CLI、缓存、写锁、白名单摘要
-├─ cli.mjs          CLI 定位（本克隆 dist → 全局兜底）与安全执行
-├─ parsers.mjs      上游 CLI 文本输出解析（tags/status/hooks/mcp/members/…）
-├─ workspaces.mjs   本机工作区发现（对齐官方 dashboard：分区 anchor + 会话事件 + git 主检出）
-├─ scoring.mjs      评分器/评测读取（团队仓库 scorers、benchmarks + 本机 labels.jsonl、benchmark 运行记录）
+├─ cli.mjs          CLI 定位（本地构建 → 全局 teamai.exe）与安全执行
+├─ parsers.mjs      上游 CLI 文本输出解析
+├─ workspaces.mjs   本机工作区发现
+├─ scoring.mjs      评分器/评测读取
 ├─ security.mjs     环回/Host/Origin/CSRF/请求体限制/脱敏/安全日志
-├─ error-codes.md   错误码登记表
-├─ start.cmd        Windows 启动入口
-├─ ui/              深色资产工作台（index.html / styles.css / app.js，零框架）
-├─ screenshots/     界面截图（冒烟脚本生成）
-└─ test/            fixture 世界 + 失败测试（node --test）+ 浏览器冒烟/逐项验收（ui-smoke / ui-e2e / cdp）
+├─ start.cmd        桌面客户端启动入口
+├─ start-web.cmd    网页兼容模式入口
+├─ package.json     Electron 开发与打包脚本
+└─ package-lock.json
 ```
 
 ## 限制
@@ -174,6 +158,6 @@ assets-client/
 - 只读展示的能力（env、workflow 运行、dashboard 会话等）未图形化，请用官方 CLI。
 - 文本解析依赖官方 CLI 输出格式；格式变化时对应解析器会返回空数据并在界面显示空态，
   不影响其他视图。
-- 首次加载会串行运行多个只读 CLI 命令（status/roles/tags/doctor/members/projects），
-  约 2–8 秒；此后 10 秒内复用缓存，点“刷新”立即重读。
-- 不发布、不推送：所有改动只在本克隆仓库内，git 历史保持不变。
+- 首次加载会并发运行多个只读 CLI 命令，速度受本机 CLI 与团队仓库状态影响；此后 10 秒内复用缓存，点“刷新”立即重读。
+- 桌面客户端当前面向 Windows x64；其他平台的 Electron 打包尚未纳入脚本。
+- `dist/` 是可重新生成的构建产物，不提交 Git。

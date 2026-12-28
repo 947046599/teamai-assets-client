@@ -1,0 +1,18 @@
+{
+  "name": "teamai-assets-client",
+  "version": "0.2.0",
+  "private": true,
+  "description": "基于 TeamAI CLI 的资产可视化桌面客户端",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "desktop": "electron .",
+    "test": "node --test desktop/*.test.mjs",
+    "lint": "node desktop/lint.mjs",
+    "package": "node desktop/package.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2"
+  }
+}

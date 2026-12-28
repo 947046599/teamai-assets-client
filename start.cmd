@@ -1,36 +1,21 @@
 @echo off
 setlocal EnableExtensions
-rem TeamAI assets client launcher.
-rem Usage: start.cmd [workspace] [port]
+rem TeamAI 资产客户端桌面启动入口。
+rem 参数：--workspace <路径> --port <端口> --cli <路径>
 set "ROOT=%~dp0"
-set "WORKSPACE=%~1"
-if "%WORKSPACE%"=="" set "WORKSPACE=%USERPROFILE%"
-set "PORT=%~2"
-if "%PORT%"=="" set "PORT=48270"
+set "APP=%ROOT%dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe"
 
-if not defined TEAMAI_CLI (
-  for /f "delims=" %%i in ('where teamai.exe 2^>nul') do (
-    if not defined TEAMAI_CLI set "TEAMAI_CLI=%%i"
-  )
-)
-
-netstat -ano -p tcp 2>nul | findstr /C:"127.0.0.1:%PORT% " | findstr /C:"LISTENING" >nul
-if not errorlevel 1 (
-  echo [TeamAI] UI already running at http://127.0.0.1:%PORT%/
-  if not defined TEAMAI_UI_NO_BROWSER start "" "http://127.0.0.1:%PORT%/"
+if exist "%APP%" (
+  start "" "%APP%" %*
   exit /b 0
 )
 
-echo [TeamAI] UI: http://127.0.0.1:%PORT%/
-echo [TeamAI] Workspace: %WORKSPACE%
-if defined TEAMAI_CLI (echo [TeamAI] CLI: %TEAMAI_CLI%) else (echo [TeamAI] CLI: teamai on PATH)
-echo [TeamAI] Press Ctrl+C to stop.
-
-if not defined TEAMAI_UI_NO_BROWSER start "" powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Milliseconds 1500; Start-Process 'http://127.0.0.1:%PORT%/'"
-
-if defined TEAMAI_CLI (
-  node "%ROOT%server.mjs" --workspace "%WORKSPACE%" --port %PORT% --cli "%TEAMAI_CLI%"
-) else (
-  node "%ROOT%server.mjs" --workspace "%WORKSPACE%" --port %PORT%
+set "ELECTRON=%ROOT%node_modules\electron\dist\electron.exe"
+if exist "%ELECTRON%" (
+  start "" "%ELECTRON%" "%ROOT%." %*
+  exit /b 0
 )
-exit /b %ERRORLEVEL%
+
+echo [TeamAI] 桌面运行时尚未安装。
+echo [TeamAI] 请先在本目录运行：npm install 和 npm run package
+exit /b 1

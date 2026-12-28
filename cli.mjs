@@ -17,7 +17,9 @@ export function resolveCli({ explicitCli, repoRoot }) {
   if (fs.existsSync(local)) {
     return { kind: 'local-build', path: local };
   }
-  const globalPath = findOnPath(['teamai', 'teamai.exe', 'teamai.cmd']);
+  const globalPath = findOnPath(process.platform === 'win32'
+    ? ['teamai.exe', 'teamai.cmd', 'teamai']
+    : ['teamai']);
   if (globalPath) {
     return { kind: 'global', path: globalPath };
   }
@@ -26,9 +28,9 @@ export function resolveCli({ explicitCli, repoRoot }) {
 
 function findOnPath(names) {
   const pathEnv = process.env.PATH ?? '';
-  for (const dir of pathEnv.split(path.delimiter)) {
-    if (!dir) continue;
-    for (const name of names) {
+  const dirs = pathEnv.split(path.delimiter).filter(Boolean);
+  for (const name of names) {
+    for (const dir of dirs) {
       try {
         const full = path.join(dir, name);
         if (fs.existsSync(full)) return full;
