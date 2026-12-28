@@ -1,6 +1,7 @@
 // 资产客户端安全层：环回绑定、Host/Origin 校验、写令牌、请求体限制、脱敏与安全日志。
 // 新增错误码需同步登记 assets-client/error-codes.md。
 import crypto from 'node:crypto';
+import { writeStderr } from './stdio.mjs';
 
 export function newRequestId() {
   return `req-${crypto.randomBytes(4).toString('hex')}`;
@@ -106,5 +107,5 @@ export function redactEndpoint(endpoint) {
  * 新增字段需先经过安全评审并同步本文件注释。
  */
 export function logSafe(entry) {
-  process.stderr.write(`[assets-client] ${JSON.stringify({ requestId: entry.requestId, code: entry.code ?? null })}\n`);
+  writeStderr(`[assets-client] ${JSON.stringify({ requestId: entry.requestId, code: entry.code ?? null })}\n`);
 }

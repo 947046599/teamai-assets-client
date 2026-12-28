@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApi } from './api.mjs';
+import { writeStderr, writeStdout } from './stdio.mjs';
 import {
   newRequestId, newCsrfToken, ClientError,
   assertLoopbackHost, assertLoopbackOrigin, assertWriteToken,
@@ -38,7 +39,7 @@ function parseArgs(argv) {
     else if (a === '--cli') args.cli = argv[++i];
     else if (a === '--sync-timeout-ms') args.syncTimeoutMs = Number(argv[++i]);
     else {
-      process.stderr.write(`[assets-client] 未知参数：${a}（见 --help）\n`);
+      writeStderr(`[assets-client] 未知参数：${a}（见 --help）\n`);
       process.exitCode = 2;
     }
   }
@@ -195,7 +196,7 @@ export function startServer({ workspace, port: requestedPort, cli, syncTimeoutMs
   });
 
   server.on('error', (err) => {
-    process.stderr.write(`[assets-client] 服务启动失败：${err.message}\n`);
+    writeStderr(`[assets-client] 服务启动失败：${err.message}\n`);
     process.exit(1);
   });
 
@@ -203,9 +204,9 @@ export function startServer({ workspace, port: requestedPort, cli, syncTimeoutMs
     server.listen(requestedPort, '127.0.0.1', () => {
       actualPort = server.address().port;
       const url = `http://127.0.0.1:${actualPort}`;
-      process.stderr.write(`[assets-client] 工作区：${workspace}\n`);
-      process.stderr.write(`[assets-client] 仅监听环回地址 127.0.0.1:${actualPort}\n`);
-      process.stdout.write(`TEAMAI_CLIENT_READY ${url}\n`);
+      writeStderr(`[assets-client] 工作区：${workspace}\n`);
+      writeStderr(`[assets-client] 仅监听环回地址 127.0.0.1:${actualPort}\n`);
+      writeStdout(`TEAMAI_CLIENT_READY ${url}\n`);
       resolve({ url, port: actualPort, server, csrfToken });
     });
     server.on('error', reject);
@@ -216,7 +217,7 @@ export function startServer({ workspace, port: requestedPort, cli, syncTimeoutMs
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log(`TeamAI 资产客户端 v${VERSION}
+    writeStdout(`TeamAI 资产客户端 v${VERSION}
 用法：node server.mjs [选项]
 选项：
   --workspace <路径>  目标工作区（默认当前目录；CLI 命令在此目录以其实作用域运行）
@@ -224,16 +225,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   --cli <路径>        指定 teamai CLI（默认使用本克隆 dist/index.js，找不到再找全局 teamai）
   --sync-timeout-ms <毫秒>  同步（pull）超时（默认 120000）
   --help / --version  帮助 / 版本
-服务仅绑定 127.0.0.1，写操作需要页面下发的 x-teamai-csrf 令牌。`);
+服务仅绑定 127.0.0.1，写操作需要页面下发的 x-teamai-csrf 令牌。\n`);
     process.exit(0);
   }
   if (args.version) {
-    console.log(VERSION);
+    writeStdout(`${VERSION}\n`);
     process.exit(0);
   }
   const resolvedWorkspace = path.resolve(args.workspace);
   startServer({ workspace: resolvedWorkspace, port: args.port, cli: args.cli, syncTimeoutMs: args.syncTimeoutMs }).catch((err) => {
-    process.stderr.write(`[assets-client] 启动失败：${err.message}\n`);
+    writeStderr(`[assets-client] 启动失败：${err.message}\n`);
     process.exit(1);
   });
 }

@@ -126,7 +126,7 @@ npm test
 npm run package
 ```
 
-`npm test` 使用 `node:test` 验证桌面参数解析、随机回环端口托管、窗口隔离配置、导航来源限制，以及 Windows PATH 下优先解析 `teamai.exe` 的回归场景。打包后启动 `dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe --port 51385`，确认桌面窗口出现，并访问 `http://127.0.0.1:51385/api/health` 检查工作区与 CLI 状态。
+`npm test` 使用 `node:test` 验证桌面参数解析、随机回环端口托管、窗口隔离配置、导航来源限制、Windows PATH 下优先解析 `teamai.exe`，以及 stdout/stderr 断管时的 EPIPE 防护。打包后启动 `dist\TeamAI-Assets-Client-win32-x64\TeamAI-Assets-Client.exe --port 51385`，确认桌面窗口出现，并访问 `http://127.0.0.1:51385/api/health` 检查工作区与 CLI 状态。
 
 ## 目录结构
 
@@ -147,6 +147,7 @@ teamai-assets-client/
 ├─ workspaces.mjs   本机工作区发现
 ├─ scoring.mjs      评分器/评测读取
 ├─ security.mjs     环回/Host/Origin/CSRF/请求体限制/脱敏/安全日志
+├─ stdio.mjs        桌面无控制台环境下的安全 stdout/stderr 写入
 ├─ start.cmd        桌面客户端启动入口
 ├─ start-web.cmd    网页兼容模式入口
 ├─ package.json     Electron 开发与打包脚本
