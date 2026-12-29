@@ -1,6 +1,6 @@
 # TeamAI 资产客户端
 
-本仓库交付一个基于 TeamAI CLI 的资产可视化 Windows 桌面客户端：团队成员可以在独立应用窗口中查看技能、Hooks、MCP、团队状态与评分评测，并执行真实的订阅、取消订阅、排除和同步。所有团队数据都通过官方 `teamai` 命令读取或写入，不修改 TeamAI CLI 源码。
+本仓库交付一个基于 TeamAI CLI 的 Windows 资产客户端。团队成员可以在独立应用窗口查看下发状态和已生效的资产，发现技能，订阅或取消订阅标签，并同步下发。团队数据通过官方 `teamai` 命令读取和写入。
 
 桌面壳使用 Electron；环回 HTTP 服务与前端界面仅作为桌面进程内部后端运行，不提供独立网页启动入口。开发与打包需要 Node.js ≥ 22.12；打包后的 `.exe` 不要求用户另装 Node.js 或手动打开浏览器。
 
@@ -55,11 +55,11 @@ npm run package
 | 技能发现 / 搜索 / 筛选 | ✅ 技能发现（团队 + 内置目录 + 已安装） | `teamai skill list` |
 | 订阅 / 取消订阅标签 | ✅ 标签订阅、技能详情 | `teamai tags subscribe / unsubscribe` |
 | 单技能排除 / 恢复 | ✅ 技能详情（含官方语义提示） | `teamai skill exclude add / remove` |
-| 同步（pull） | ✅ 同步按钮，输出白名单摘要 | `teamai pull` |
-| 团队状态 / 诊断 | ✅ 团队状态、团队诊断 | `teamai status`、`teamai doctor` |
+| 同步（pull） | ✅ 顶栏「同步下发」，下发总览显示最近同步 | `teamai pull` |
+| 团队状态 / 诊断 | ✅ 团队状态，按需打开「同步诊断」 | `teamai status`、`teamai doctor` |
 | 本机已有工作区切换 | ✅ 顶栏工作区下拉（用户作用域 + 各项目工作区） | `teamai-ui <目录>` 启动时指定 |
-| 评分器 / 评测 | ✅ 评分器、评测（团队仓库标准与套件 + 本机评分标签与运行记录，只读展示） | `teamai score`、`teamai benchmark` |
-| 角色 / 项目 / 成员 / 模型 / 其他资产 | ✅ 只读展示 | `teamai roles/projects/members/models/list` |
+| 角色 / 项目 / 成员 | ✅ 团队状态 | `teamai roles list`、`teamai projects list`、`teamai members list` |
+| 规则 / 知识文档 / 智能体 / 工作流 / 模型 | ✅ 其他资产 | `teamai list`、`teamai models list` |
 | 推送、团队管理、tags.yaml 编辑、env、workflow、dashboard 会话等 | ❌ 未图形化 | 官方 CLI 继续可用（`teamai push`、`teamai workflow`、`teamai dashboard` 等），本客户端不改动它们 |
 
 复用机制：客户端不调用上游内部函数，只调用官方命令（`status` / `list --json` /
@@ -150,6 +150,6 @@ teamai-assets-client/
 - 只读展示的能力（env、workflow 运行、dashboard 会话等）未图形化，请用官方 CLI。
 - 文本解析依赖官方 CLI 输出格式；格式变化时对应解析器会返回空数据并在界面显示空态，
   不影响其他视图。
-- 首次加载会并发运行多个只读 CLI 命令，速度受本机 CLI 与团队仓库状态影响；此后 10 秒内复用缓存，点“刷新”立即重读。
+- 首次加载读取团队状态、技能和标签。Hooks、MCP、其他资产和同步诊断在打开相应页面时读取。加载速度受本机 CLI 和团队仓库状态影响。
 - 桌面客户端当前面向 Windows x64；其他平台的 Electron 打包尚未纳入脚本。
 - `dist/` 是可重新生成的构建产物，不提交 Git。

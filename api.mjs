@@ -41,14 +41,18 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
   let workspaceEpoch = 0;
   let writeRunning = false;
   const writeState = { running: false, action: null, startedAt: 0, lastOutput: '' };
-  const jobStore = createJobStore({
-    stateDir: path.join(os.homedir(), '.teamai', 'assets-client-state'),
-    getCli: async () => {
-      await ensureCli();
-      if (ctx.cliError) throw new ClientError(ctx.cliError.code, ctx.cliError.message, 503);
-      return ctx.cli;
-    },
-  });
+  let jobStore;
+  function getJobStore() {
+    jobStore ??= createJobStore({
+      stateDir: path.join(os.homedir(), '.teamai', 'assets-client-state'),
+      getCli: async () => {
+        await ensureCli();
+        if (ctx.cliError) throw new ClientError(ctx.cliError.code, ctx.cliError.message, 503);
+        return ctx.cli;
+      },
+    });
+    return jobStore;
+  }
 
   async function ensureCli() {
     if (!ctx.cli) {
@@ -227,7 +231,7 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
       const hit = cached(key);
       if (hit) return hit;
     }
-    const status = await statusData(); // 关键路径：失败则整体失败
+    const status = await statusData({ refresh });
     const sections = {};
     const errors = [];
     const grab = async (name, fn) => {
@@ -239,40 +243,9 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
       }
     };
     await Promise.all([
-      grab('roles', async () => {
-        const r = await run(['roles', 'list', '--json']);
-        const j = parseJsonStdout(r, 'roles');
-        return {
-          roles: j.roles ?? [],
-          primaryRole: j.primaryRole ?? null,
-          additionalRoles: j.additionalRoles ?? [],
-          source: j.source ?? null,
-          assignmentFile: j.assignmentFile ?? null,
-        };
-      }),
-      grab('tags', async () => {
-        const r = await run(['tags', 'list']);
-        return P.parseTagsList(r.stdout);
-      }),
-      grab('doctor', async () => {
-        const r = await runRaw(['doctor', '--json']);
-        const j = parseJsonStdout(r, 'doctor');
-        return {
-          ok: j.ok === true,
-          scope: j.scope ?? null,
-          runMode: j.runMode ?? null,
-          checks: Array.isArray(j.checks) ? j.checks.map((c) => ({ name: c.name, ok: c.ok === true, warning: c.warning === true, fix: c.fix ?? null })) : [],
-          notes: Array.isArray(j.notes) ? j.notes : [],
-        };
-      }),
-      grab('members', async () => {
-        const r = await run(['members', 'list']);
-        return P.parseMembersList(r.stdout);
-      }),
-      grab('projects', async () => {
-        const r = await run(['projects', 'list']);
-        return P.parseProjectsList(r.stdout);
-      }),
+      grab('roles', () => rolesData({ refresh })),
+      grab('members', membersData),
+      grab('projects', projectsData),
     ]);
 
     const data = {
@@ -285,8 +258,6 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
       sync: status.sync ?? null,
       counts: status.counts ?? {},
       roles: sections.roles,
-      tags: sections.tags,
-      doctor: sections.doctor,
       members: sections.members,
       projects: sections.projects,
       errors,
@@ -858,7 +829,7 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
     await ensureCli();
     if (ctx.cliError) throw new ClientError(ctx.cliError.code, ctx.cliError.message, 503);
     try {
-      const job = await jobStore.start({
+      const job = await getJobStore().start({
         kind: 'score',
         title,
         workspace: workspaceNow,
@@ -877,7 +848,7 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
     await ensureCli();
     if (ctx.cliError) throw new ClientError(ctx.cliError.code, ctx.cliError.message, 503);
     try {
-      const job = await jobStore.start({
+      const job = await getJobStore().start({
         kind: 'drain',
         title: '处理待评分项',
         workspace: workspaceNow,
@@ -935,7 +906,7 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
     await ensureCli();
     if (ctx.cliError) throw new ClientError(ctx.cliError.code, ctx.cliError.message, 503);
     try {
-      const job = await jobStore.start({
+      const job = await getJobStore().start({
         kind: 'benchmark',
         title: `评测 · ${suite.name}`,
         workspace: workspaceNow,
@@ -950,7 +921,7 @@ export function createApi({ workspace, repoRoot, explicitCli, version, csrfToken
   }
 
   function jobsData() {
-    const items = jobStore.list(ctx.workspace);
+    const items = getJobStore().list(ctx.workspace);
     return {
       workspace: ctx.workspace,
       items,
